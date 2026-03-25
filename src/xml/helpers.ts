@@ -27,3 +27,10 @@ export function getSingleChildElement(
 export function isWhitespaceTextNode(node: XmlNode): boolean {
   return node.kind === 'text' && node.value.trim().length === 0;
 }
+
+export function getConcatenatedText(node: XmlElementNode): string {
+  return node.children
+    .filter((child): child is Extract<XmlNode, { kind: 'text' }> => child.kind === 'text')
+    .map((child) => child.value)
+    .join('');
+}

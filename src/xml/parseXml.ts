@@ -47,13 +47,16 @@ export function parseXml(xml: string): XmlDocument {
         localName: tag.local!
       },
       attributes: toAttributeNodes(tag),
-      children: []
+      children: [],
+      nsBindings: {}
     };
 
     const parent = stack.at(-1);
     if (parent) {
+      element.nsBindings = {...parent.element.nsBindings, ...tag.ns};
       parent.element.children.push(element);
     } else if (root === null) {
+      element.nsBindings = tag.ns ?? {};
       root = element;
     } else {
       parseError = new Error("XML document must have exactly one root element.");

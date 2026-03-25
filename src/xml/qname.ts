@@ -1,5 +1,5 @@
 export type QName = {
-  namespaceUri: string | null;
+  namespaceUri: string;
   localName: string;
 };
 

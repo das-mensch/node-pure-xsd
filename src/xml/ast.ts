@@ -11,6 +11,7 @@ export type XmlElementNode = {
   name: QName;
   attributes: XmlAttributeNode[];
   children: XmlNode[];
+  nsBindings: Record<string, string>;
 };
 
 export type XmlAttributeNode = {
