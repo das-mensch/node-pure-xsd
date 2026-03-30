@@ -28,6 +28,87 @@ describe('compileXsd', () => {
     expect(result.valid).toBe(true);
   });
 
+  it.each`
+    xmlValue                | expectedValid | expectedCode
+    ${'Refrigerator'}       | ${true}       | ${null}
+    ${'refrigerator'}       | ${false}      | ${'enum_mismatch'}
+    ${'   Refrigerator   '} | ${false}      | ${'enum_mismatch'}
+    ${'Potato'}             | ${false}      | ${'enum_mismatch'}
+  `(
+    `should handle xs:string-xs:enumeration with value $xmlValue correct. Expected valid: $expectedValid`,
+    ({ xmlValue, expectedValid, expectedCode}) => {
+      // GIVEN
+      const schema = compileXsd(`
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:simpleType name="ProductType">
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Refrigerator" />
+              <xs:enumeration value="Computer" />
+              <xs:enumeration value="Table" />
+            </xs:restriction>
+          </xs:simpleType>
+
+          <xs:element name="productType" type="ProductType"/>
+        </xs:schema>
+      `);
+
+      // WHEN
+      const result = schema.validate(`
+        <productType>${xmlValue}</productType>
+      `);
+
+      // THEN
+      if (expectedValid === true) {
+        expect(result.errors).toEqual([]);
+        expect(result.valid).toBe(true);
+        return;
+      }
+      expect(result.errors.some((error) => error.code === expectedCode)).toBe(true);
+      expect(result.valid).toBe(false);
+    }
+  );
+
+  it.each`
+    xmlValue     | expectedValid | expectedCode
+    ${'0'}       | ${true}       | ${null}
+    ${'00'}      | ${true}       | ${null}
+    ${' 0 '}     | ${true}       | ${null}
+    ${'1'}       | ${true}       | ${null}
+    ${'2'}       | ${false}      | ${'enum_mismatch'}
+    ${'potato'}  | ${false}      | ${'invalid_integer'}
+  `(
+    `should handle a xs:integer-xs:enumeration with value $xmlValue correct. Expected valid: $expectedValid`,
+    ({ xmlValue, expectedValid, expectedCode}) => {
+      // GIVEN
+      const schema = compileXsd(`
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:simpleType name="IntegerEnumType">
+            <xs:restriction base="xs:integer">
+              <xs:enumeration value="0" />
+              <xs:enumeration value="1" />
+            </xs:restriction>
+          </xs:simpleType>
+
+          <xs:element name="someEnum" type="IntegerEnumType"/>
+        </xs:schema>
+      `);
+
+      // WHEN
+      const result = schema.validate(`
+        <someEnum>${xmlValue}</someEnum>
+      `);
+
+      // THEN
+      if (expectedValid === true) {
+        expect(result.errors).toEqual([]);
+        expect(result.valid).toBe(true);
+        return;
+      }
+      expect(result.errors.some((error) => error.code === expectedCode)).toBe(true);
+      expect(result.valid).toBe(false);
+    }
+  );
+
   it('validates a simple sequence with simple attribute successfully', () => {
     // GIVEN
     const schema = compileXsd(`
@@ -261,7 +342,7 @@ describe('compileXsd', () => {
     ${-1}          | ${'unbounded'} | ${true}       | ${`Invalid occurrence value: -1`}
     ${1}           | ${'potato'}    | ${true}       | ${`Invalid occurrence value: potato`}
   `
-  ('shoult handle minOccurs and maxOccurs correct: minOccurs $minOccurs maxOccurs $maxOccurs => expectThrow: $expectThrow [expectedMessage: $expectedMessage]',
+  ('should handle minOccurs and maxOccurs correct: minOccurs $minOccurs maxOccurs $maxOccurs => expectThrow: $expectThrow [expectedMessage: $expectedMessage]',
     ({ minOccurs, maxOccurs, expectThrow, expectedMessage }) => {
       // GIVEN
       const xsd = `
@@ -475,7 +556,7 @@ describe('compileXsd', () => {
 
     // THEN
     expect(result.valid).toBe(false);
-    expect(result.errors[0]?.code).toBe("invalid_value");
+    expect(result.errors[0]?.code).toBe("invalid_integer");
   });
 
   it('rejects missing required sequence elements', () => {

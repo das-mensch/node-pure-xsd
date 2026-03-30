@@ -1,61 +1,65 @@
 import { XSD_NAMESPACE } from "./constants.js";
 import { qNameKey, type QName } from "../xml/qname.js";
-import type { CompiledSimpleType, CompiledType } from "./compile/context.js";
+import type { CompiledSimpleType, ParseResult } from "./compile/context.js";
 import type { ValidationError } from "../validate/types.js";
 import { makeError } from "../validate/helpers.js";
+
+function parseXsInteger (value: string): ParseResult<bigint> {
+  const normalisedValue = value.trim().replace(/\s/g, '');
+  if (!/^[+-]?\d+$/.test(normalisedValue)) {
+    return {
+      ok: false,
+      error: makeError('', 'invalid_integer', `'${value}' is not a valid xs:integer`)
+    };
+  }
+  try {
+    const parsedValue = BigInt(normalisedValue);
+    return {
+      ok: true,
+      parsedValue
+    };
+  } catch {
+    return {
+      ok: false,
+      error: makeError('', 'invalid_integer', `${value} is not a valid xs:integer`)
+    };
+  }
+}
 
 export function isBuiltInType(typeName: QName): boolean {
   return typeName.namespaceUri === XSD_NAMESPACE;
 }
 
-export function validateBuiltInType(typeName: QName, value: string): string | null {
-  if (typeName.namespaceUri !== XSD_NAMESPACE) {
-    return `Unsupported non-XSD built-in type: ${typeName.localName}`;
-  }
-
-  switch (typeName.localName) {
+export function compileBuiltInType(name: QName): CompiledSimpleType {
+  switch (name.localName) {
     case 'string':
-      return null;
-
-    case 'integer':
-      return /^[-+]?\d+$/.test(value)
-        ? null
-        : `Value '${value}' is not a valid xs:integer`;
-
-    default:
-      return `Unsupported XSD built-in type: xs:${typeName.localName}`;
-  }
-}
-
-export function compileBuiltInType(name: QName): CompiledSimpleType | undefined {
-  const key = qNameKey(name);
-
-  switch (key) {
-    case `{${XSD_NAMESPACE}}string`:
       return {
         kind: 'simpleType',
         internalId: 'builtin_string',
+        parse: (value: string) => ({ ok: true, parsedValue: value }),
         validate: (_value: string) => [] as ValidationError[]
       };
 
-    case `{${XSD_NAMESPACE}}integer`:
+    case 'integer':
       return {
         kind: 'simpleType',
         internalId: 'builtin_integer',
-        validate: (value: string) => {
-          const errors: ValidationError[] = [];
-
-          if (!/^[+-]?\d+$/.test(value.trim())) {
-            errors.push(
-              makeError('', 'invalid_value', `Value "${value}" is not a valid xs:integer`)
-            );
+        parse: parseXsInteger,
+        validate: (value: string, path: string) => {
+          const parseResult = parseXsInteger(value);
+          if (parseResult.ok === true) {
+            return [];
           }
-
-          return errors;
+          return [
+            {
+              ...parseResult.error,
+              path
+            }
+          ];
         }
       };
 
     default:
-      return undefined;
+      throw new Error(`could not create builtin type ${qNameKey(name)}`);
   }
 }

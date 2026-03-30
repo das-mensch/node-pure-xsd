@@ -1,8 +1,7 @@
 import { qNameKey } from "../../xml/qname.js";
-import { compileBuiltInType } from "../builtins.js";
 import type { TypeRef } from "../ir.js";
-import { compileAttributeTypeDef } from "./compileAttributeTypeDef.js";
 import { compileBuiltinTypeRef } from "./compileBuiltinTypeRef.js";
+import { compileSimpleType } from "./compileSimpleType.js";
 import type { CompiledSimpleType, CompilerContext } from "./context.js";
 import { resolveTypeRef } from "./resolveTypeRef.js";
 
@@ -14,7 +13,7 @@ export function compileAttributeTypeRef(ctx: CompilerContext, typeRef: TypeRef):
         const qname = resolved.type.name ? qNameKey(resolved.type.name) : 'anonymous';
         throw new Error(`${resolved.type.internalId} (${qname}): type was resolved to complexType`);
       }
-      return compileAttributeTypeDef(ctx, resolved.type);
+      return compileSimpleType(ctx, resolved.type);
 
     case 'builtInType':
       return compileBuiltinTypeRef(ctx, resolved);

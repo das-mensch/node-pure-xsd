@@ -3,9 +3,14 @@ import type { XmlElementNode } from "../../xml/ast.js";
 import type { TypeDef } from "../ir.js";
 import type { ComplexTypeStub, ElementStub, SimpleTypeStub } from "../stubs.js";
 
-export type CompiledSimpleType = {
+export type ParseResult<T = unknown> =
+  | { ok: true, parsedValue: T }
+  | { ok: false, error: ValidationError };
+
+export type CompiledSimpleType<T = unknown> = {
   kind: 'simpleType';
   internalId: string;
+  parse: (value: string) => ParseResult<T>;
   validate: (value: string, path: string) => ValidationError[];
 };
 
