@@ -29,7 +29,6 @@ export function validateDocument(
 
   const path = `/${rootKey}`;
   const errors = validateElementAgainstDecl(ctx, xmlRoot, rootDecl, path);
-
   return {
     valid: errors.length === 0,
     errors
