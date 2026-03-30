@@ -4,8 +4,12 @@ import type { CompiledSimpleType, ParseResult } from "./compile/context.js";
 import type { ValidationError } from "../validate/types.js";
 import { makeError } from "../validate/helpers.js";
 
+function normalizeCollapseWhitespace(value: string): string {
+  return value.trim().replace(/\s/g, ' ');
+}
+
 function parseXsInteger (value: string): ParseResult<bigint> {
-  const normalisedValue = value.trim().replace(/\s/g, '');
+  const normalisedValue = normalizeCollapseWhitespace(value);
   if (!/^[+-]?\d+$/.test(normalisedValue)) {
     return {
       ok: false,
@@ -36,6 +40,7 @@ export function compileBuiltInType(name: QName): CompiledSimpleType {
       return {
         kind: 'simpleType',
         internalId: 'builtin_string',
+        normalize: value => value,
         parse: (value: string) => ({ ok: true, parsedValue: value }),
         validate: (_value: string) => [] as ValidationError[]
       };
@@ -45,6 +50,7 @@ export function compileBuiltInType(name: QName): CompiledSimpleType {
         kind: 'simpleType',
         internalId: 'builtin_integer',
         parse: parseXsInteger,
+        normalize: normalizeCollapseWhitespace,
         validate: (value: string, path: string) => {
           const parseResult = parseXsInteger(value);
           if (parseResult.ok === true) {

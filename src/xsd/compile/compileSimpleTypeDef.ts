@@ -3,7 +3,7 @@ import { getAttribute, getChildElements, getSingleChildElement } from "../../xml
 import { qNameKey } from "../../xml/qname.js";
 import { XSD_NAMESPACE } from "../constants.js";
 import { isXsElement, resolveSchemaTypeQName } from "../helpers.js";
-import type { EnumerationFacet, Facet, SimpleTypeDef } from "../ir.js";
+import type { EnumerationFacet, Facet, PatternFacet, SimpleTypeDef } from "../ir.js";
 import type { SimpleTypeStub } from "../stubs.js";
 import type { CompilerContext } from "./context.js";
 
@@ -33,6 +33,18 @@ function compileEnumerationFacet(element: XmlElementNode): EnumerationFacet {
   };
 }
 
+function compilePatternFacet(element: XmlElementNode): PatternFacet {
+  const value = getAttribute(element, "value");
+  if (!value) {
+    throw new Error(`xs:pattern is missing required attribute 'value'.`);
+  }
+
+  return {
+    kind: "pattern",
+    value
+  };
+}
+
 function compileFacet(element: XmlElementNode): Facet {
   if (element.name.namespaceUri !== XSD_NAMESPACE) {
     throw new Error(`Unknown restriction element ${qNameKey(element.name)}.`);
@@ -41,6 +53,8 @@ function compileFacet(element: XmlElementNode): Facet {
   switch (element.name.localName) {
     case "enumeration":
       return compileEnumerationFacet(element);
+    case 'pattern':
+      return compilePatternFacet(element);
     default:
       throw new Error(`${qNameKey(element.name)} support not implemented yet`);
   }

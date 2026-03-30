@@ -69,6 +69,86 @@ describe('compileXsd', () => {
   );
 
   it.each`
+    pattern                   | xmlValue       | expectedValid | expectedCode
+    ${'[a-fA-F0-9]{8}'}       | ${'abcdEF01'}  | ${true}       | ${null}
+    ${'[a-z]+'}               | ${'string1'}   | ${false}      | ${'pattern_mismatch'}
+    ${'[a-c]{2}-[a-c]{2}'}    | ${'ac-ab'}     | ${true}       | ${null}
+    ${'[a-c]{2}-[a-c]{2}'}    | ${'a-ab'}      | ${false}      | ${'pattern_mismatch'}
+    ${'[a-c]{2}-[a-c]{2}'}    | ${'  ac-ab  '} | ${false}      | ${'pattern_mismatch'}
+  `(
+    `should handle a xs:string-xs:pattern with pattern $pattern and value $xmlValue correct. Expected valid: $expectedValid`,
+    ({ pattern, xmlValue, expectedValid, expectedCode}) => {
+      // GIVEN
+      const schema = compileXsd(`
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:simpleType name="PatternType">
+            <xs:restriction base="xs:string">
+              <xs:pattern value="${pattern}" />
+            </xs:restriction>
+          </xs:simpleType>
+
+          <xs:element name="someString" type="PatternType"/>
+        </xs:schema>
+      `);
+
+      // WHEN
+      const result = schema.validate(`
+        <someString>${xmlValue}</someString>
+      `);
+
+      // THEN
+      if (expectedValid === true) {
+        expect(result.errors).toEqual([]);
+        expect(result.valid).toBe(true);
+        return;
+      }
+      expect(result.errors.some((error) => error.code === expectedCode)).toBe(true);
+      expect(result.valid).toBe(false);
+    }
+  );
+
+  it.each`
+    xmlValue | expectedValid | expectedCode
+    ${'ab'}  | ${true}       | ${null}
+    ${'axb'} | ${true}       | ${null}
+    ${'a1b'} | ${true}       | ${null}
+    ${'a'}   | ${false}      | ${'pattern_mismatch'}
+    ${'b'}   | ${false}      | ${'pattern_mismatch'}
+    ${'ba'}  | ${false}      | ${'pattern_mismatch'}
+  `(
+    `should validate multiple pattern with AND for $xmlValue with expectedValid: $expectedValid`,
+    ({ xmlValue, expectedValid, expectedCode}) => {
+      // GIVEN
+      const schema = compileXsd(`
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:simpleType name="PatternType">
+            <xs:restriction base="xs:string">
+              <xs:pattern value="a.*" />
+              <xs:pattern value=".*b" />
+            </xs:restriction>
+          </xs:simpleType>
+
+          <xs:element name="someString" type="PatternType"/>
+        </xs:schema>
+      `);
+
+      // WHEN
+      const result = schema.validate(`
+        <someString>${xmlValue}</someString>
+      `);
+
+      // THEN
+      if (expectedValid === true) {
+        expect(result.errors).toEqual([]);
+        expect(result.valid).toBe(true);
+        return;
+      }
+      expect(result.errors.some((error) => error.code === expectedCode)).toBe(true);
+      expect(result.valid).toBe(false);
+    }
+  );
+
+  it.each`
     xmlValue     | expectedValid | expectedCode
     ${'0'}       | ${true}       | ${null}
     ${'00'}      | ${true}       | ${null}

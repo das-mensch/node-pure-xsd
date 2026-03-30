@@ -11,6 +11,7 @@ export type CompiledSimpleType<T = unknown> = {
   kind: 'simpleType';
   internalId: string;
   parse: (value: string) => ParseResult<T>;
+  normalize: (value: string) => string;
   validate: (value: string, path: string) => ValidationError[];
 };
 
